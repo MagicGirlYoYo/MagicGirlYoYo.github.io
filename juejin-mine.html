@@ -1,0 +1,1575 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071f32">
+  <title>海底掘金</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #eaf8ff;
+      --muted: #91afbd;
+      --panel: #0a2a3d;
+      --panel-2: #0d3449;
+      --line: rgba(175, 224, 241, .16);
+      --cyan: #19d6d1;
+      --blue: #208ae8;
+      --violet: #a96af2;
+      --coral: #ff725c;
+      --gold: #ffc857;
+      --green: #52d18d;
+      --cell: clamp(38px, 5.4vh, 58px);
+      --radius: 8px;
+      --shadow: 0 18px 60px rgba(0, 8, 18, .34);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 16% 8%, rgba(46, 176, 196, .14), transparent 28%),
+        linear-gradient(160deg, #061b2a 0%, #08263a 54%, #061723 100%);
+    }
+
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #8eeeff; outline-offset: 2px; }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: 64px minmax(0, 1fr);
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: minmax(190px, 1fr) auto minmax(190px, 1fr);
+      align-items: center;
+      min-width: 0;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(5, 25, 39, .88);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand, .hud, .top-actions { display: flex; align-items: center; }
+    .brand { gap: 10px; min-width: 0; }
+    .brand-mark {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      border: 1px solid rgba(91, 239, 237, .5);
+      border-radius: 50%;
+      background: #0b4054;
+      box-shadow: inset 0 0 0 5px rgba(21, 214, 209, .09);
+    }
+    .brand-mark::before, .brand-mark::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 3px;
+      border-radius: 50%;
+      border-top: 2px solid #6ff4ea;
+    }
+    .brand-mark::before { top: 12px; transform: rotate(12deg); }
+    .brand-mark::after { top: 19px; transform: rotate(-12deg); }
+    .brand-name { font-weight: 800; font-size: 17px; letter-spacing: 0; white-space: nowrap; }
+    .brand-sub { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 600; }
+
+    .hud {
+      gap: 8px;
+      justify-content: center;
+    }
+    .hud-item {
+      display: grid;
+      grid-template-columns: 28px auto;
+      grid-template-rows: auto auto;
+      min-width: 92px;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(10, 48, 68, .64);
+    }
+    .hud-icon { grid-row: 1 / 3; align-self: center; font-size: 18px; }
+    .hud-value { font-size: 15px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .hud-label { color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .hud-item.depth .hud-value { color: #8cf6f0; }
+    .hud-item.ore .hud-value { color: #a9ecff; }
+    .hud-item.star .hud-value { color: #ffd66c; }
+
+    .top-actions { justify-content: flex-end; gap: 8px; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: #b9d6e2;
+      background: rgba(10, 45, 63, .74);
+      cursor: pointer;
+      transition: border-color .18s, color .18s, background .18s, transform .18s;
+    }
+    .icon-btn:hover { color: #fff; border-color: rgba(115, 234, 237, .45); background: #10435a; }
+    .icon-btn:active { transform: translateY(1px); }
+    .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .game-layout {
+      min-height: 0;
+      width: min(1180px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding: 16px 0 18px;
+      display: grid;
+      grid-template-columns: 104px minmax(390px, 472px) minmax(300px, 344px);
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .panel {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(7, 34, 49, .8);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line);
+      color: #d9f5fc;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .panel-title small { color: var(--muted); font-size: 10px; font-weight: 650; }
+
+    .command-dock {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .command-stack {
+      display: grid;
+      gap: 9px;
+      padding: 12px 10px;
+    }
+    .command-btn {
+      position: relative;
+      width: 100%;
+      min-height: 58px;
+      padding: 8px 6px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      border: 0;
+      border-radius: 7px;
+      color: white;
+      background: var(--cmd, var(--blue));
+      box-shadow: inset 0 -4px rgba(3, 26, 61, .2), 0 7px 14px rgba(0, 17, 35, .16);
+      cursor: pointer;
+      user-select: none;
+      transition: transform .16s, filter .16s, opacity .16s;
+    }
+    .command-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .command-btn:active { transform: translateY(1px); }
+    .command-btn[disabled] { opacity: .34; filter: saturate(.4); cursor: not-allowed; transform: none; }
+    .command-btn .cmd-symbol { font-size: 28px; font-weight: 900; line-height: 1; text-shadow: 0 2px rgba(0, 35, 68, .22); }
+    .command-btn .count {
+      min-width: 23px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      color: rgba(255,255,255,.96);
+      background: rgba(0, 24, 47, .28);
+      font-size: 11px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .command-btn[data-command="repeat"] { --cmd: #11aeb9; }
+    .command-btn[data-command="jump"] { --cmd: #9c63df; }
+    .command-btn .micro-label {
+      position: absolute;
+      left: 6px;
+      bottom: 5px;
+      color: rgba(255,255,255,.78);
+      font-size: 8px;
+      font-weight: 800;
+    }
+
+    .board-panel {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      isolation: isolate;
+      border: 1px solid rgba(78, 220, 224, .22);
+      border-radius: var(--radius);
+      background: #0a6285;
+      box-shadow: var(--shadow);
+    }
+    .board-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 14% 11%, rgba(138, 255, 249, .52) 0 2px, transparent 3px),
+        radial-gradient(circle at 82% 18%, rgba(138, 255, 249, .28) 0 3px, transparent 4px),
+        radial-gradient(circle at 68% 54%, rgba(138, 255, 249, .2) 0 2px, transparent 3px),
+        radial-gradient(circle at 20% 74%, rgba(138, 255, 249, .24) 0 4px, transparent 5px),
+        linear-gradient(180deg, #0b86af 0%, #075c7f 52%, #073e5d 100%);
+      background-size: 82px 115px, 137px 153px, 112px 131px, 166px 178px, 100% 100%;
+    }
+    .board-panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      box-shadow: inset 0 0 80px rgba(0, 20, 42, .38), inset 0 1px rgba(255,255,255,.12);
+    }
+
+    .depth-ruler {
+      position: absolute;
+      inset: 46px auto 0 0;
+      z-index: 5;
+      width: 36px;
+      border-right: 1px solid rgba(166, 241, 247, .2);
+      background: rgba(3, 43, 65, .26);
+      pointer-events: none;
+    }
+    .ruler-mark {
+      position: absolute;
+      right: 4px;
+      color: rgba(214, 250, 255, .66);
+      font-size: 8px;
+      font-weight: 700;
+      transform: translateY(-50%);
+    }
+    .ruler-mark::after { content: ""; display: inline-block; width: 5px; margin-left: 3px; border-top: 1px solid currentColor; vertical-align: middle; }
+
+    .board-top {
+      position: absolute;
+      z-index: 8;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px 0 46px;
+      border-bottom: 1px solid rgba(196, 247, 249, .18);
+      background: rgba(4, 50, 72, .7);
+      backdrop-filter: blur(10px);
+    }
+    .character-chip { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .avatar {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,.34);
+      border-radius: 50%;
+      background: #0f6d8e;
+      font-size: 16px;
+    }
+    .character-name { font-size: 12px; font-weight: 800; }
+    .coordinate { color: rgba(222, 251, 255, .76); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .best-depth { color: #a8e6ef; font-size: 10px; font-weight: 700; }
+
+    .grid-wrap {
+      height: 100%;
+      min-height: 580px;
+      padding: 58px 12px 12px 46px;
+      display: grid;
+      place-items: center;
+    }
+    .sea-grid {
+      position: relative;
+      width: min(100%, calc((100vh - 122px) * .7));
+      aspect-ratio: 7 / 10;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: repeat(10, minmax(0, 1fr));
+      overflow: hidden;
+      border: 1px solid rgba(198, 247, 251, .2);
+      border-radius: 5px;
+      background: rgba(18, 136, 169, .22);
+      box-shadow: inset 0 0 26px rgba(0, 35, 60, .28);
+    }
+    .cell {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      border-right: 1px solid rgba(172, 235, 242, .14);
+      border-bottom: 1px solid rgba(172, 235, 242, .14);
+    }
+    .cell:nth-child(7n) { border-right: 0; }
+    .cell:nth-last-child(-n + 7) { border-bottom: 0; }
+    .cell.highlight { background: rgba(87, 240, 224, .13); }
+    .cell.bump { animation: cell-bump .32s ease; }
+    @keyframes cell-bump { 50% { background: rgba(255, 115, 89, .4); } }
+
+    .cell-art { width: 82%; height: 82%; overflow: visible; filter: drop-shadow(0 3px 3px rgba(0, 24, 50, .24)); }
+    .rock-art { width: 94%; height: 94%; }
+    .supply-art { width: 72%; height: 72%; }
+    .shop-art { width: 92%; height: 92%; }
+
+    .player {
+      position: absolute;
+      z-index: 7;
+      width: calc(100% / 7);
+      height: calc(100% / 10);
+      left: 0;
+      top: 0;
+      display: grid;
+      place-items: center;
+      transition: transform .24s cubic-bezier(.2,.85,.3,1.15);
+      pointer-events: none;
+      filter: drop-shadow(0 6px 5px rgba(0, 24, 44, .3));
+    }
+    .player svg { width: 84%; height: 84%; overflow: visible; }
+    .player.jump { animation: player-jump .35s ease; }
+    .player.hit { animation: player-hit .3s ease; }
+    @keyframes player-jump { 50% { scale: 1.22; translate: 0 -9px; filter: brightness(1.3); } }
+    @keyframes player-hit { 25%, 75% { translate: -4px 0; } 50% { translate: 5px 0; } }
+
+    .particles { position: absolute; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
+    .particle {
+      position: absolute;
+      font-size: 17px;
+      font-weight: 900;
+      animation: collect-float .85s ease-out forwards;
+      transform: translate(-50%, -50%);
+    }
+    @keyframes collect-float { to { opacity: 0; translate: 0 -48px; scale: .8; } }
+
+    .toast {
+      position: absolute;
+      z-index: 30;
+      left: 50%;
+      top: 58px;
+      max-width: calc(100% - 28px);
+      padding: 8px 12px;
+      border: 1px solid rgba(168, 238, 242, .26);
+      border-radius: 6px;
+      color: #eafcff;
+      background: rgba(2, 26, 42, .9);
+      box-shadow: 0 8px 30px rgba(0, 13, 27, .34);
+      font-size: 11px;
+      font-weight: 750;
+      text-align: center;
+      transform: translate(-50%, -12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s, transform .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .program-panel {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 48px minmax(0, 1fr) auto auto;
+    }
+    .run-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .run-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #668491; }
+    .run-state.running { color: #7eefd8; }
+    .run-state.running::before { background: #48dfae; box-shadow: 0 0 8px #48dfae; animation: pulse 1s infinite; }
+    .run-state.paused { color: #ffd87d; }
+    .run-state.paused::before { background: #ffc857; }
+    @keyframes pulse { 50% { opacity: .4; } }
+
+    .route-scroller { min-height: 0; padding: 12px; overflow: auto; }
+    .route-list { min-height: 100%; display: flex; flex-direction: column; gap: 7px; }
+    .empty-route {
+      min-height: 180px;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      border: 1px dashed rgba(177, 224, 238, .19);
+      border-radius: 7px;
+      color: #7697a6;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .empty-route .empty-symbol { display: block; margin: 0 auto 8px; color: #4f8297; font-size: 26px; }
+
+    .route-token {
+      position: relative;
+      min-height: 46px;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 7px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 7px;
+      background: var(--token, #1679cf);
+      box-shadow: inset 0 -3px rgba(0, 27, 59, .17);
+      cursor: pointer;
+      user-select: none;
+      transition: transform .15s, border-color .15s, opacity .15s;
+    }
+    .route-token:hover { transform: translateX(1px); }
+    .route-token.selected { border-color: #fff; box-shadow: inset 0 -3px rgba(0,27,59,.17), 0 0 0 2px rgba(126, 242, 241, .27); }
+    .route-token.executing { filter: brightness(1.2); transform: translateX(5px); }
+    .route-token.dragging { opacity: .45; }
+    .route-token[data-type="jump"] { --token: #8653cf; }
+    .route-token[data-type="repeat"] { --token: #079aa9; }
+    .token-index { color: rgba(255,255,255,.62); font-size: 10px; font-weight: 900; text-align: center; }
+    .token-label { min-width: 0; font-size: 12px; font-weight: 850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .token-code { color: rgba(255,255,255,.78); font-size: 10px; font-weight: 700; }
+    .token-grip { color: rgba(255,255,255,.6); font-size: 15px; cursor: grab; }
+    .route-token::after {
+      content: "";
+      position: absolute;
+      left: 13px;
+      bottom: -8px;
+      width: 1px;
+      height: 8px;
+      background: rgba(155, 230, 238, .22);
+    }
+    .route-token:last-child::after { display: none; }
+
+    .selection-tools {
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      border-top: 1px solid var(--line);
+      background: rgba(4, 27, 40, .42);
+    }
+    .tool-group { display: flex; gap: 6px; }
+    .mini-btn {
+      height: 31px;
+      min-width: 32px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: #b8d4df;
+      background: rgba(13, 57, 77, .72);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mini-btn:hover:not(:disabled) { color: white; border-color: rgba(125, 233, 238, .45); }
+    .mini-btn:disabled { opacity: .3; cursor: not-allowed; }
+    .mini-btn.danger { color: #ff9b8d; }
+    .mini-btn.speed { min-width: 46px; color: #8beee7; }
+
+    .run-controls {
+      display: grid;
+      grid-template-columns: 1fr 46px;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .play-btn {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 0;
+      border-radius: 7px;
+      color: #15283a;
+      background: var(--gold);
+      box-shadow: inset 0 -5px rgba(163, 85, 20, .24), 0 8px 18px rgba(255, 153, 54, .16);
+      font-weight: 950;
+      cursor: pointer;
+      transition: filter .15s, transform .15s;
+    }
+    .play-btn:hover { filter: brightness(1.06); }
+    .play-btn:active { transform: translateY(1px); }
+    .play-btn:disabled { opacity: .38; cursor: not-allowed; }
+    .play-icon { width: 0; height: 0; border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 13px solid currentColor; }
+    .play-btn.pause .play-icon { width: 13px; height: 15px; border: 0; border-left: 4px solid currentColor; border-right: 4px solid currentColor; }
+    .stop-btn { height: 48px; }
+
+    .popover {
+      position: fixed;
+      z-index: 100;
+      width: 210px;
+      padding: 10px;
+      border: 1px solid rgba(150, 230, 238, .24);
+      border-radius: var(--radius);
+      background: #0a2d42;
+      box-shadow: 0 18px 50px rgba(0, 10, 20, .48);
+    }
+    .popover[hidden] { display: none; }
+    .popover-title { margin: 1px 2px 9px; color: #b7d7e2; font-size: 11px; font-weight: 800; }
+    .direction-pad { width: 142px; margin: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .direction-pad button {
+      aspect-ratio: 1;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 6px;
+      background: #8050c2;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .direction-pad button:hover { filter: brightness(1.16); }
+    .direction-pad .up { grid-column: 2; }
+    .direction-pad .left { grid-column: 1; grid-row: 2; }
+    .direction-pad .down { grid-column: 2; grid-row: 2; }
+    .direction-pad .right { grid-column: 3; grid-row: 2; }
+
+    .repeat-form { display: grid; gap: 10px; }
+    .stepper-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; color: #bcd8e2; font-size: 11px; font-weight: 750; }
+    .stepper { display: flex; align-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
+    .stepper button { width: 30px; height: 29px; border: 0; background: #12465e; cursor: pointer; }
+    .stepper output { width: 32px; text-align: center; font-size: 11px; font-weight: 900; }
+    .confirm-btn { height: 34px; border: 0; border-radius: 6px; color: #06303b; background: #54dfd5; font-size: 11px; font-weight: 900; cursor: pointer; }
+
+    .modal-backdrop {
+      position: fixed;
+      z-index: 200;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(1, 13, 24, .72);
+      backdrop-filter: blur(9px);
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal {
+      width: min(440px, 100%);
+      overflow: hidden;
+      border: 1px solid rgba(155, 229, 238, .24);
+      border-radius: 8px;
+      background: #092a3d;
+      box-shadow: 0 28px 90px rgba(0, 7, 17, .55);
+    }
+    .modal-head { padding: 22px 22px 10px; }
+    .modal-head h2 { margin: 0; font-size: 21px; letter-spacing: 0; }
+    .modal-head p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .modal-body { padding: 14px 22px 22px; }
+
+    .character-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .character-card {
+      min-width: 0;
+      padding: 14px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: #dff8fc;
+      background: #0d3a50;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .16s, background .16s, transform .16s;
+    }
+    .character-card:hover { border-color: rgba(89, 237, 229, .5); background: #10465c; transform: translateY(-1px); }
+    .character-card.selected { border-color: #65eee5; box-shadow: 0 0 0 2px rgba(83, 230, 222, .18); }
+    .character-art { height: 70px; display: grid; place-items: center; font-size: 46px; }
+    .character-card strong { display: block; font-size: 14px; }
+    .character-card span { display: block; margin-top: 5px; color: #9fc0cc; font-size: 10px; line-height: 1.4; }
+    .primary-btn, .secondary-btn {
+      min-height: 42px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .primary-btn { width: 100%; margin-top: 12px; border: 0; color: #062d36; background: #57e2d8; }
+    .secondary-btn { border: 1px solid var(--line); color: #c8e1e9; background: #104056; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 14px; }
+
+    .shop-board { display: grid; gap: 9px; }
+    .shop-item {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #0d3a50;
+    }
+    .shop-item-icon { font-size: 25px; text-align: center; }
+    .shop-item strong { display: block; font-size: 12px; }
+    .shop-item small { color: var(--muted); font-size: 9px; }
+    .buy-btn { min-width: 70px; height: 34px; border: 0; border-radius: 6px; color: #32210a; background: var(--gold); font-size: 10px; font-weight: 900; cursor: pointer; }
+    .buy-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .result-stat { padding: 12px 8px; border: 1px solid var(--line); border-radius: 7px; background: #0d3a50; text-align: center; }
+    .result-stat strong { display: block; color: #8df1eb; font-size: 20px; font-variant-numeric: tabular-nums; }
+    .result-stat span { color: var(--muted); font-size: 9px; }
+
+    @media (max-width: 940px) {
+      .topbar { grid-template-columns: 1fr auto; }
+      .hud { position: fixed; z-index: 40; left: 50%; bottom: 10px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: rgba(5, 28, 42, .9); backdrop-filter: blur(12px); transform: translateX(-50%); }
+      .hud-item { min-width: 76px; grid-template-columns: 22px auto; padding: 6px 8px; }
+      .top-actions { grid-column: 2; }
+      .game-layout { grid-template-columns: 92px minmax(360px, 460px) minmax(278px, 320px); width: calc(100vw - 18px); gap: 8px; }
+    }
+
+    @media (max-width: 760px) {
+      :root { --radius: 7px; }
+      body { padding-bottom: 0; }
+      .app-shell { display: block; min-height: 100vh; }
+      .topbar {
+        position: sticky;
+        top: 0;
+        height: 110px;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: 56px 54px;
+        padding: 0 10px;
+        background: #071f32;
+        backdrop-filter: none;
+      }
+      .brand { grid-column: 1; grid-row: 1; }
+      .top-actions { grid-column: 2; grid-row: 1; }
+      .hud {
+        position: static;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        padding: 5px 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+        background: transparent;
+        transform: none;
+        backdrop-filter: none;
+      }
+      .brand-mark { width: 30px; height: 30px; }
+      .brand-name { font-size: 15px; }
+      .brand-sub { display: none; }
+      .icon-btn { width: 34px; height: 34px; }
+      .game-layout {
+        width: 100%;
+        padding: 8px;
+        grid-template-columns: 65px minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: stretch;
+      }
+      .command-dock { grid-column: 1; grid-row: 1; }
+      .command-dock .panel-title { min-height: 39px; justify-content: center; padding: 0 4px; font-size: 10px; }
+      .command-dock .panel-title small { display: none; }
+      .command-stack { gap: 6px; padding: 7px 6px; }
+      .command-btn { min-height: 49px; padding: 5px 4px; }
+      .command-btn .cmd-symbol { font-size: 23px; }
+      .command-btn .count { min-width: 18px; padding: 1px 3px; font-size: 9px; }
+      .command-btn .micro-label { left: 4px; bottom: 3px; font-size: 7px; }
+      .board-panel { grid-column: 2; grid-row: 1; min-height: 0; }
+      .grid-wrap { height: auto; min-height: 0; padding: 51px 7px 7px 34px; }
+      .sea-grid { width: 100%; max-height: none; }
+      .board-top { height: 43px; padding-left: 38px; }
+      .depth-ruler { top: 43px; width: 28px; }
+      .character-name { font-size: 10px; }
+      .coordinate, .best-depth { font-size: 8px; }
+      .program-panel { grid-column: 1 / -1; grid-row: 2; min-height: 218px; grid-template-rows: 42px minmax(0, auto) auto auto; }
+      .program-panel .panel-title { min-height: 42px; }
+      .route-scroller { padding: 8px; overflow-x: auto; overflow-y: hidden; }
+      .route-list { min-height: 58px; flex-direction: row; }
+      .route-token { min-width: 132px; min-height: 50px; grid-template-columns: 23px 1fr; gap: 4px; }
+      .route-token::after { left: auto; right: -8px; bottom: 25px; width: 8px; height: 1px; }
+      .token-grip { display: none; }
+      .empty-route { min-width: calc(100vw - 34px); min-height: 58px; }
+      .empty-route .empty-symbol { display: inline; margin-right: 5px; font-size: 18px; }
+      .selection-tools { min-height: 42px; }
+      .run-controls { position: static; z-index: auto; padding: 8px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; backdrop-filter: none; box-shadow: none; }
+      .play-btn, .stop-btn { height: 50px; }
+    }
+
+    @media (max-width: 420px) {
+      .top-actions .sound-btn { display: none; }
+      .hud { width: 100%; justify-content: center; }
+      .hud-item { min-width: 0; flex: 1; }
+      .hud-label { font-size: 8px; }
+      .game-layout { padding: 6px; gap: 6px; grid-template-columns: 61px minmax(0, 1fr); }
+      .command-stack { padding: 6px 5px; }
+      .command-btn { min-height: 45px; }
+      .board-top { padding-right: 7px; }
+      .best-depth { display: none; }
+      .grid-wrap { padding-left: 30px; }
+      .depth-ruler { width: 25px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+      .player { transition-duration: .01ms; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div><span class="brand-name">海底掘金</span><span class="brand-sub">DEEP SEA MINER</span></div>
+      </div>
+
+      <div class="hud" aria-label="游戏数据">
+        <div class="hud-item depth"><span class="hud-icon">↧</span><strong class="hud-value" id="depthValue">0m</strong><span class="hud-label">当前深度</span></div>
+        <div class="hud-item ore"><span class="hud-icon">◆</span><strong class="hud-value" id="oreValue">0</strong><span class="hud-label">矿石</span></div>
+        <div class="hud-item star"><span class="hud-icon">★</span><strong class="hud-value" id="starValue">0</strong><span class="hud-label">海星</span></div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn sound-btn" id="soundButton" type="button" title="声音" aria-label="切换声音">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </button>
+        <button class="icon-btn" id="newGameButton" type="button" title="新游戏" aria-label="开始新游戏">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v6h-6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <aside class="panel command-dock" aria-label="指令仓">
+        <div class="panel-title">指令仓 <small>库存</small></div>
+        <div class="command-stack">
+          <button class="command-btn" type="button" data-command="up" title="添加向上"><span class="cmd-symbol">↑</span><span class="count">0</span><span class="micro-label">上</span></button>
+          <button class="command-btn" type="button" data-command="down" title="添加向下"><span class="cmd-symbol">↓</span><span class="count">0</span><span class="micro-label">下</span></button>
+          <button class="command-btn" type="button" data-command="left" title="添加向左"><span class="cmd-symbol">←</span><span class="count">0</span><span class="micro-label">左</span></button>
+          <button class="command-btn" type="button" data-command="right" title="添加向右"><span class="cmd-symbol">→</span><span class="count">0</span><span class="micro-label">右</span></button>
+          <button class="command-btn" type="button" data-command="repeat" title="添加循环"><span class="cmd-symbol">↻</span><span class="count">0</span><span class="micro-label">循环</span></button>
+          <button class="command-btn" type="button" data-command="jump" title="添加跳跃"><span class="cmd-symbol">⌁</span><span class="count">0</span><span class="micro-label">跳跃</span></button>
+        </div>
+      </aside>
+
+      <section class="board-panel" aria-label="海底地图">
+        <div class="board-top">
+          <div class="character-chip"><span class="avatar" id="characterAvatar">◉</span><span class="character-name" id="characterName">YOYO</span><span class="coordinate" id="coordinate">x=3 y=0</span></div>
+          <span class="best-depth" id="bestDepth">最佳 0m</span>
+        </div>
+        <div class="depth-ruler" id="depthRuler" aria-hidden="true"></div>
+        <div class="grid-wrap">
+          <div class="sea-grid" id="seaGrid">
+            <div class="player" id="player" aria-label="潜水员"></div>
+          </div>
+        </div>
+        <div class="particles" id="particles" aria-hidden="true"></div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="panel program-panel" aria-label="路线程序">
+        <div class="panel-title"><span>路线程序</span><span class="run-state" id="runState">待部署</span></div>
+        <div class="route-scroller" id="routeScroller"><div class="route-list" id="routeList"></div></div>
+        <div class="selection-tools">
+          <div class="tool-group">
+            <button class="mini-btn" id="moveEarlier" type="button" title="前移" aria-label="将选中指令前移">←</button>
+            <button class="mini-btn" id="moveLater" type="button" title="后移" aria-label="将选中指令后移">→</button>
+            <button class="mini-btn danger" id="removeCommand" type="button" title="删除" aria-label="删除选中指令">删除</button>
+          </div>
+          <div class="tool-group">
+            <button class="mini-btn speed" id="speedButton" type="button" title="执行速度">1×</button>
+            <button class="mini-btn danger" id="clearRoute" type="button" title="清空路线">清空</button>
+          </div>
+        </div>
+        <div class="run-controls">
+          <button class="play-btn" id="playButton" type="button"><span class="play-icon" aria-hidden="true"></span><span id="playLabel">开始执行</span></button>
+          <button class="icon-btn stop-btn" id="stopButton" type="button" title="终止执行" aria-label="终止执行">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="popover" id="jumpPopover" hidden>
+    <div class="popover-title">选择跳跃方向</div>
+    <div class="direction-pad">
+      <button class="up" type="button" data-jump="up" aria-label="向上跳">↑</button>
+      <button class="left" type="button" data-jump="left" aria-label="向左跳">←</button>
+      <button class="down" type="button" data-jump="down" aria-label="向下跳">↓</button>
+      <button class="right" type="button" data-jump="right" aria-label="向右跳">→</button>
+    </div>
+  </div>
+
+  <div class="popover" id="repeatPopover" hidden>
+    <div class="popover-title">循环最近的路线</div>
+    <div class="repeat-form">
+      <div class="stepper-row"><span>包含指令</span><div class="stepper"><button type="button" data-step="span" data-delta="-1">−</button><output id="repeatSpan">1</output><button type="button" data-step="span" data-delta="1">+</button></div></div>
+      <div class="stepper-row"><span>循环次数</span><div class="stepper"><button type="button" data-step="times" data-delta="-1">−</button><output id="repeatTimes">2</output><button type="button" data-step="times" data-delta="1">+</button></div></div>
+      <button class="confirm-btn" id="confirmRepeat" type="button">加入路线</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="characterModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="characterTitle">
+      <div class="modal-head"><h2 id="characterTitle">选择潜航员</h2><p>每位潜航员拥有一项本局增益。</p></div>
+      <div class="modal-body">
+        <div class="character-options">
+          <button class="character-card selected" type="button" data-character="yoyo"><span class="character-art">🪼</span><strong>YOYO</strong><span>开局额外获得 4 次跳跃</span></button>
+          <button class="character-card" type="button" data-character="click"><span class="character-art">🤿</span><strong>CLICK</strong><span>每块矿石的收益提高 20%</span></button>
+        </div>
+        <button class="primary-btn" id="startGame" type="button">开始下潜</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="shopModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+      <div class="modal-head"><h2 id="shopTitle">深海补给站</h2><p>当前矿石 <strong id="shopOre">0</strong></p></div>
+      <div class="modal-body">
+        <div class="shop-board">
+          <div class="shop-item"><span class="shop-item-icon">⌁</span><div><strong>跳跃 ×3</strong><small>跨越礁石</small></div><button class="buy-btn" type="button" data-buy="jump">20 ◆</button></div>
+          <div class="shop-item"><span class="shop-item-icon">↻</span><div><strong>循环 ×2</strong><small>压缩路线</small></div><button class="buy-btn" type="button" data-buy="repeat">26 ◆</button></div>
+          <div class="shop-item"><span class="shop-item-icon">⇅</span><div><strong>基础指令包</strong><small>四向指令各 3 个</small></div><button class="buy-btn" type="button" data-buy="moves">32 ◆</button></div>
+        </div>
+        <button class="primary-btn" id="leaveShop" type="button">继续下潜</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head"><h2 id="confirmTitle">结束本局？</h2><p>本局深度与矿石会进入结算。</p></div>
+      <div class="modal-body"><div class="modal-actions"><button class="secondary-btn" id="cancelNewGame" type="button">继续挖掘</button><button class="primary-btn" id="confirmNewGame" type="button" style="margin-top:0">结算本局</button></div></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="resultModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <div class="modal-head"><h2 id="resultTitle">本次下潜</h2><p id="resultMessage">航线已记录。</p></div>
+      <div class="modal-body">
+        <div class="result-grid">
+          <div class="result-stat"><strong id="resultDepth">0m</strong><span>最大深度</span></div>
+          <div class="result-stat"><strong id="resultOre">0</strong><span>矿石</span></div>
+          <div class="result-stat"><strong id="resultStars">0</strong><span>海星</span></div>
+        </div>
+        <button class="primary-btn" id="playAgain" type="button">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const COLS = 7;
+      const VISIBLE_ROWS = 10;
+      const MAX_ROUTE = 30;
+      const directions = {
+        up: { dx: 0, dy: -1, symbol: '↑', label: '向上' },
+        down: { dx: 0, dy: 1, symbol: '↓', label: '向下' },
+        left: { dx: -1, dy: 0, symbol: '←', label: '向左' },
+        right: { dx: 1, dy: 0, symbol: '→', label: '向右' }
+      };
+      const prices = { jump: 20, repeat: 26, moves: 32 };
+
+      const el = {
+        grid: document.querySelector('#seaGrid'),
+        player: document.querySelector('#player'),
+        ruler: document.querySelector('#depthRuler'),
+        particles: document.querySelector('#particles'),
+        toast: document.querySelector('#toast'),
+        routeList: document.querySelector('#routeList'),
+        routeScroller: document.querySelector('#routeScroller'),
+        runState: document.querySelector('#runState'),
+        play: document.querySelector('#playButton'),
+        playLabel: document.querySelector('#playLabel'),
+        stop: document.querySelector('#stopButton'),
+        clear: document.querySelector('#clearRoute'),
+        remove: document.querySelector('#removeCommand'),
+        earlier: document.querySelector('#moveEarlier'),
+        later: document.querySelector('#moveLater'),
+        speed: document.querySelector('#speedButton'),
+        depth: document.querySelector('#depthValue'),
+        ore: document.querySelector('#oreValue'),
+        stars: document.querySelector('#starValue'),
+        coordinate: document.querySelector('#coordinate'),
+        best: document.querySelector('#bestDepth'),
+        characterName: document.querySelector('#characterName'),
+        characterAvatar: document.querySelector('#characterAvatar'),
+        sound: document.querySelector('#soundButton'),
+        newGame: document.querySelector('#newGameButton'),
+        characterModal: document.querySelector('#characterModal'),
+        shopModal: document.querySelector('#shopModal'),
+        confirmModal: document.querySelector('#confirmModal'),
+        resultModal: document.querySelector('#resultModal'),
+        jumpPopover: document.querySelector('#jumpPopover'),
+        repeatPopover: document.querySelector('#repeatPopover'),
+        repeatSpan: document.querySelector('#repeatSpan'),
+        repeatTimes: document.querySelector('#repeatTimes')
+      };
+
+      const state = {
+        character: 'yoyo',
+        world: [],
+        player: { x: 3, y: 0 },
+        viewportTop: 0,
+        inventory: { up: 8, down: 14, left: 10, right: 10, repeat: 3, jump: 4 },
+        route: [],
+        selected: -1,
+        ore: 0,
+        stars: 0,
+        maxDepth: 0,
+        bestDepth: Number(localStorage.getItem('deep-sea-best') || 0),
+        sessionStartBest: 0,
+        running: false,
+        paused: false,
+        stopRequested: false,
+        speed: 1,
+        sound: true,
+        runId: 0,
+        collected: 0,
+        shopPending: false,
+        repeatDraft: { span: 1, times: 2 },
+        pausedForConfirm: false,
+        seed: 1
+      };
+
+      let toastTimer = 0;
+      let audioContext = null;
+      let dragIndex = null;
+
+      function seededRandom() {
+        state.seed |= 0;
+        state.seed = state.seed + 0x6D2B79F5 | 0;
+        let t = state.seed;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+
+      function newCell(x, y) {
+        if (y < 2 || (x === 3 && y < 5)) return { terrain: 'water', item: y === 1 && x === 3 ? 'down' : null };
+        const roll = seededRandom();
+        let terrain = roll < Math.min(.2 + y * .0005, .34) ? 'rock' : 'water';
+        if ((x + y) % 11 === 0) terrain = 'water';
+        let item = null;
+        if (terrain === 'water') {
+          const itemRoll = seededRandom();
+          if (itemRoll < .075) item = 'ore';
+          else if (itemRoll < .105) item = 'star';
+          else if (itemRoll < .165) item = ['up', 'down', 'left', 'right'][Math.floor(seededRandom() * 4)];
+          else if (itemRoll < .182 && y > 8) item = 'jump';
+          else if (itemRoll < .191 && y > 13) item = 'repeat';
+          else if (itemRoll < .2 && y > 18) item = 'shop';
+        }
+        return { terrain, item };
+      }
+
+      function ensureRows(count) {
+        while (state.world.length < count) {
+          const y = state.world.length;
+          const row = Array.from({ length: COLS }, (_, x) => newCell(x, y));
+          if (row.every(cell => cell.terrain === 'rock')) row[Math.floor(seededRandom() * COLS)].terrain = 'water';
+          state.world.push(row);
+        }
+      }
+
+      function rockSvg() {
+        return '<svg class="cell-art rock-art" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 54 15 34l8-6 3-15 9-6 8 19 8 8 6 20Z" fill="#155275"/><path d="m15 50 10-18 8 8 7-15 11 26Z" fill="#1c6689"/><path d="m26 17 8-6 4 12-8 10Z" fill="#3284a3"/><path d="M12 54h44" stroke="#0a3f61" stroke-width="4" stroke-linecap="round"/></svg>';
+      }
+
+      function itemSvg(type) {
+        if (type === 'ore') return '<svg class="cell-art" viewBox="0 0 64 64" aria-label="矿石"><path d="m32 6 15 10 7 19-13 19H20L9 36l8-20Z" fill="#8be8fb"/><path d="m32 6-2 30L17 16Zm-2 30L9 36l11 18Zm0 0 17-20 7 19Z" fill="#39bfe4"/><path d="m30 36 11 18H20Z" fill="#1b91c9"/><path d="m17 16 13 20 17-20Z" fill="#baf4ff" opacity=".64"/></svg>';
+        if (type === 'star') return '<svg class="cell-art" viewBox="0 0 64 64" aria-label="海星"><path d="m32 5 7 18 19-4-14 14 13 16-19-7-7 18-5-19-20 5 15-14L8 16l19 7Z" fill="#ffd064"/><path d="m32 12 3 16 15-4-11 11 11 10-15-7-4 15-1-18-16 5 12-11-10-9 14 7Z" fill="#ff9d4b" opacity=".6"/><circle cx="27" cy="30" r="2" fill="#784731"/><circle cx="35" cy="30" r="2" fill="#784731"/></svg>';
+        if (type === 'shop') return '<svg class="cell-art shop-art" viewBox="0 0 64 64" aria-label="补给站"><path d="M7 35c4-14 14-22 28-22s20 8 22 22Z" fill="#f4b748"/><path d="M13 34h39v20H13Z" fill="#0c7088"/><path d="M8 54h49" stroke="#64d9da" stroke-width="4"/><circle cx="25" cy="35" r="5" fill="#b8f5f2"/><circle cx="42" cy="35" r="5" fill="#b8f5f2"/><path d="M29 13V7h11v7" fill="none" stroke="#ffd06b" stroke-width="3"/></svg>';
+        const symbol = type === 'jump' ? '⌁' : type === 'repeat' ? '↻' : directions[type].symbol;
+        const color = type === 'jump' ? '#a96af2' : type === 'repeat' ? '#16c4c8' : '#3ba5ee';
+        return `<svg class="cell-art supply-art" viewBox="0 0 64 64" aria-label="${type}补给"><path d="M9 17 32 7l23 10v31L32 58 9 48Z" fill="${color}"/><path d="M9 17 32 29l23-12M32 29v29" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/><text x="32" y="45" fill="white" text-anchor="middle" font-size="28" font-weight="900">${symbol}</text></svg>`;
+      }
+
+      function playerSvg() {
+        if (state.character === 'click') {
+          return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M13 29c1-15 9-23 19-23s19 8 20 23l-6 17H19Z" fill="#ffd15b"/><path d="M17 27c2-10 8-15 15-15s13 5 16 15" fill="#f6b644"/><rect x="18" y="22" width="28" height="17" rx="8" fill="#133b58"/><circle cx="26" cy="30" r="5" fill="#7de8ed"/><circle cx="38" cy="30" r="5" fill="#7de8ed"/><path d="M18 44 9 56m37-12 9 12" stroke="#f6b644" stroke-width="6" stroke-linecap="round"/><path d="M27 45v12m10-12v12" stroke="#e98f3a" stroke-width="6" stroke-linecap="round"/></svg>';
+        }
+        return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 35C10 17 20 7 32 7s22 10 22 28c-6-5-10 4-15-1-5-4-8 4-13 0-5-3-9 5-16 1Z" fill="#57dce5"/><path d="M16 32c1-13 8-20 16-20s15 7 17 20" fill="#7cf1ed"/><circle cx="25" cy="27" r="2.5" fill="#164660"/><circle cx="39" cy="27" r="2.5" fill="#164660"/><path d="M28 34c2 2 6 2 8 0" fill="none" stroke="#164660" stroke-width="2" stroke-linecap="round"/><path d="M18 38c0 10-5 11-5 17m15-16c0 8-3 10-2 17m10-17c0 8 3 10 2 17m9-18c0 10 5 11 5 17" fill="none" stroke="#57dce5" stroke-width="5" stroke-linecap="round"/></svg>';
+      }
+
+      function renderGrid() {
+        ensureRows(state.viewportTop + VISIBLE_ROWS + 8);
+        el.grid.querySelectorAll('.cell').forEach(node => node.remove());
+        const fragment = document.createDocumentFragment();
+        for (let row = 0; row < VISIBLE_ROWS; row++) {
+          const y = state.viewportTop + row;
+          for (let x = 0; x < COLS; x++) {
+            const cell = state.world[y][x];
+            const node = document.createElement('div');
+            node.className = 'cell';
+            node.dataset.x = x;
+            node.dataset.y = y;
+            if (cell.terrain === 'rock') node.innerHTML = rockSvg();
+            else if (cell.item) node.innerHTML = itemSvg(cell.item);
+            fragment.appendChild(node);
+          }
+        }
+        el.grid.insertBefore(fragment, el.player);
+        renderRuler();
+        positionPlayer(false);
+      }
+
+      function renderRuler() {
+        el.ruler.innerHTML = '';
+        for (let row = 0; row < VISIBLE_ROWS; row += 2) {
+          const mark = document.createElement('span');
+          mark.className = 'ruler-mark';
+          mark.style.top = `${(row + .5) * 10}%`;
+          mark.textContent = `${(state.viewportTop + row) * 10}m`;
+          el.ruler.appendChild(mark);
+        }
+      }
+
+      function positionPlayer(animate = true) {
+        if (!animate) {
+          el.player.style.transition = 'none';
+          requestAnimationFrame(() => { el.player.style.transition = ''; });
+        }
+        const row = state.player.y - state.viewportTop;
+        el.player.style.transform = `translate(${state.player.x * 100}%, ${row * 100}%)`;
+        el.player.innerHTML = playerSvg();
+      }
+
+      function renderHud() {
+        el.depth.textContent = `${state.player.y * 10}m`;
+        el.ore.textContent = state.ore;
+        el.stars.textContent = state.stars;
+        el.coordinate.textContent = `x=${state.player.x} y=${state.player.y}`;
+        el.best.textContent = `最佳 ${Math.max(state.bestDepth, state.maxDepth) * 10}m`;
+        el.characterName.textContent = state.character === 'yoyo' ? 'YOYO' : 'CLICK';
+        el.characterAvatar.textContent = state.character === 'yoyo' ? '🪼' : '🤿';
+        document.querySelector('#shopOre').textContent = state.ore;
+        document.querySelectorAll('.buy-btn').forEach(button => { button.disabled = state.ore < prices[button.dataset.buy]; });
+      }
+
+      function renderInventory() {
+        document.querySelectorAll('.command-btn').forEach(button => {
+          const type = button.dataset.command;
+          button.querySelector('.count').textContent = state.inventory[type];
+          button.disabled = state.inventory[type] <= 0 || state.running || state.route.length >= MAX_ROUTE;
+        });
+      }
+
+      function tokenDescription(token) {
+        if (token.type === 'move') return { label: directions[token.dir].label, code: directions[token.dir].symbol, symbol: directions[token.dir].symbol };
+        if (token.type === 'jump') return { label: `跳跃 · ${directions[token.dir].label}`, code: `跨 2 格`, symbol: '⌁' };
+        return { label: `循环 ${token.times} 次`, code: `最近 ${token.span} 步`, symbol: '↻' };
+      }
+
+      function renderRoute() {
+        el.routeList.innerHTML = '';
+        if (!state.route.length) {
+          el.routeList.innerHTML = '<div class="empty-route"><span><span class="empty-symbol">＋</span>从指令仓添加路线</span></div>';
+        } else {
+          state.route.forEach((token, index) => {
+            const view = tokenDescription(token);
+            const node = document.createElement('div');
+            node.className = `route-token${state.selected === index ? ' selected' : ''}`;
+            node.dataset.index = index;
+            node.dataset.type = token.type;
+            node.draggable = !state.running;
+            node.innerHTML = `<span class="token-index">${String(index + 1).padStart(2, '0')}</span><span class="token-label">${view.symbol} ${view.label}<br><span class="token-code">${view.code}</span></span><span class="token-grip" aria-hidden="true">⋮⋮</span>`;
+            node.addEventListener('click', () => {
+              if (state.running) return;
+              state.selected = state.selected === index ? -1 : index;
+              renderRoute();
+            });
+            node.addEventListener('dragstart', event => {
+              dragIndex = index;
+              node.classList.add('dragging');
+              event.dataTransfer.effectAllowed = 'move';
+            });
+            node.addEventListener('dragend', () => { dragIndex = null; node.classList.remove('dragging'); });
+            node.addEventListener('dragover', event => event.preventDefault());
+            node.addEventListener('drop', event => {
+              event.preventDefault();
+              if (dragIndex === null || dragIndex === index) return;
+              const [moved] = state.route.splice(dragIndex, 1);
+              state.route.splice(index, 0, moved);
+              state.selected = index;
+              renderRoute();
+            });
+            el.routeList.appendChild(node);
+          });
+        }
+        const selected = state.selected >= 0 && !state.running;
+        el.earlier.disabled = !selected || state.selected === 0;
+        el.later.disabled = !selected || state.selected === state.route.length - 1;
+        el.remove.disabled = !selected;
+        el.clear.disabled = !state.route.length || state.running;
+        el.play.disabled = !state.route.length && !state.running;
+      }
+
+      function updateRunUi() {
+        el.runState.className = 'run-state';
+        if (state.running && state.paused) {
+          el.runState.classList.add('paused');
+          el.runState.textContent = '已暂停';
+          el.play.classList.remove('pause');
+          el.playLabel.textContent = '继续执行';
+        } else if (state.running) {
+          el.runState.classList.add('running');
+          el.runState.textContent = '执行中';
+          el.play.classList.add('pause');
+          el.playLabel.textContent = '暂停';
+        } else {
+          el.runState.textContent = '待部署';
+          el.play.classList.remove('pause');
+          el.playLabel.textContent = '开始执行';
+        }
+        el.stop.disabled = !state.running;
+        renderInventory();
+        renderRoute();
+      }
+
+      function addMove(dir) {
+        if (state.inventory[dir] <= 0 || state.running || state.route.length >= MAX_ROUTE) return;
+        state.inventory[dir]--;
+        state.route.push({ type: 'move', dir, inventoryKey: dir });
+        state.selected = state.route.length - 1;
+        closePopovers();
+        renderInventory();
+        renderRoute();
+        scrollRouteEnd();
+        sound('add');
+      }
+
+      function addJump(dir) {
+        if (state.inventory.jump <= 0 || state.running || state.route.length >= MAX_ROUTE) return;
+        state.inventory.jump--;
+        state.route.push({ type: 'jump', dir, inventoryKey: 'jump' });
+        state.selected = state.route.length - 1;
+        closePopovers();
+        renderInventory();
+        renderRoute();
+        scrollRouteEnd();
+        sound('add');
+      }
+
+      function addRepeat() {
+        const primitiveCount = state.route.filter(token => token.type !== 'repeat').length;
+        if (!primitiveCount) { showToast('先添加要循环的移动指令'); return; }
+        if (state.inventory.repeat <= 0 || state.running || state.route.length >= MAX_ROUTE) return;
+        state.inventory.repeat--;
+        state.route.push({ type: 'repeat', span: state.repeatDraft.span, times: state.repeatDraft.times, inventoryKey: 'repeat' });
+        state.selected = state.route.length - 1;
+        closePopovers();
+        renderInventory();
+        renderRoute();
+        scrollRouteEnd();
+        sound('add');
+      }
+
+      function removeSelected() {
+        if (state.selected < 0 || state.running) return;
+        const [removed] = state.route.splice(state.selected, 1);
+        state.inventory[removed.inventoryKey]++;
+        state.selected = Math.min(state.selected, state.route.length - 1);
+        renderInventory();
+        renderRoute();
+      }
+
+      function clearRoute(refund = true) {
+        if (state.running) return;
+        if (refund) state.route.forEach(token => state.inventory[token.inventoryKey]++);
+        state.route = [];
+        state.selected = -1;
+        renderInventory();
+        renderRoute();
+      }
+
+      function moveSelected(delta) {
+        const target = state.selected + delta;
+        if (state.selected < 0 || target < 0 || target >= state.route.length || state.running) return;
+        [state.route[state.selected], state.route[target]] = [state.route[target], state.route[state.selected]];
+        state.selected = target;
+        renderRoute();
+      }
+
+      function compileRoute() {
+        const result = [];
+        state.route.forEach((token, tokenIndex) => {
+          if (token.type !== 'repeat') {
+            result.push({ ...token, tokenIndex });
+            return;
+          }
+          const span = Math.min(token.span, result.length);
+          if (!span) return;
+          const pattern = result.splice(result.length - span, span);
+          for (let i = 0; i < token.times; i++) {
+            pattern.forEach(op => result.push({ ...op, tokenIndex }));
+            if (result.length >= 160) break;
+          }
+        });
+        return result.slice(0, 160);
+      }
+
+      function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+      async function waitWhilePaused(runId) {
+        while (state.paused && state.running && state.runId === runId) await sleep(80);
+      }
+
+      async function executeRoute() {
+        if (state.running || !state.route.length) return;
+        const operations = compileRoute();
+        if (!operations.length) { showToast('路线中没有可执行的移动'); return; }
+        state.running = true;
+        state.paused = false;
+        state.stopRequested = false;
+        state.selected = -1;
+        const runId = ++state.runId;
+        updateRunUi();
+        showToast(`${operations.length} 步路线已部署`);
+
+        for (const operation of operations) {
+          if (!state.running || state.stopRequested || state.runId !== runId) break;
+          await waitWhilePaused(runId);
+          if (!state.running || state.stopRequested || state.runId !== runId) break;
+          document.querySelectorAll('.route-token').forEach(node => node.classList.toggle('executing', Number(node.dataset.index) === operation.tokenIndex));
+          await performMove(operation.dir, operation.type === 'jump');
+          await sleep(320 / state.speed);
+          if (state.shopPending) {
+            state.paused = true;
+            state.shopPending = false;
+            el.shopModal.hidden = false;
+            updateRunUi();
+            await waitWhilePaused(runId);
+          }
+        }
+
+        if (state.runId !== runId) return;
+        state.running = false;
+        state.paused = false;
+        document.querySelectorAll('.route-token').forEach(node => node.classList.remove('executing'));
+        state.route = [];
+        state.selected = -1;
+        updateRunUi();
+        showToast(state.stopRequested ? '路线已终止' : '路线执行完成');
+      }
+
+      async function performMove(dir, isJump) {
+        const vector = directions[dir];
+        const distance = isJump ? 2 : 1;
+        const targetX = state.player.x + vector.dx * distance;
+        const targetY = state.player.y + vector.dy * distance;
+        ensureRows(Math.max(state.world.length, targetY + VISIBLE_ROWS + 2));
+        const blocked = targetX < 0 || targetX >= COLS || targetY < 0 || state.world[targetY][targetX].terrain === 'rock';
+        if (blocked) {
+          el.player.classList.remove('hit');
+          void el.player.offsetWidth;
+          el.player.classList.add('hit');
+          const cell = document.querySelector(`.cell[data-x="${Math.max(0, Math.min(COLS - 1, targetX))}"][data-y="${Math.max(0, targetY)}"]`);
+          if (cell) cell.classList.add('bump');
+          sound('hit');
+          return false;
+        }
+
+        if (isJump) {
+          el.player.classList.remove('jump');
+          void el.player.offsetWidth;
+          el.player.classList.add('jump');
+        }
+        state.player.x = targetX;
+        state.player.y = targetY;
+        state.maxDepth = Math.max(state.maxDepth, state.player.y);
+        if (state.maxDepth > state.bestDepth) {
+          state.bestDepth = state.maxDepth;
+          localStorage.setItem('deep-sea-best', state.bestDepth);
+        }
+
+        const nextTop = Math.max(0, state.player.y - 3);
+        if (nextTop !== state.viewportTop) {
+          state.viewportTop = nextTop;
+          renderGrid();
+        } else {
+          positionPlayer();
+        }
+        collectCurrentCell();
+        renderHud();
+        sound(isJump ? 'jump' : 'move');
+        return true;
+      }
+
+      function collectCurrentCell() {
+        const cell = state.world[state.player.y][state.player.x];
+        if (!cell.item) return;
+        const type = cell.item;
+        cell.item = null;
+        state.collected++;
+        let text = '';
+        if (type === 'ore') {
+          const amount = state.character === 'click' ? 12 : 10;
+          state.ore += amount;
+          text = `+${amount} ◆`;
+          sound('collect');
+        } else if (type === 'star') {
+          state.stars++;
+          text = '+1 ★';
+          sound('star');
+        } else if (type === 'shop') {
+          state.shopPending = true;
+          text = '补给站';
+        } else {
+          const amount = type === 'jump' ? 2 : type === 'repeat' ? 1 : 3;
+          state.inventory[type] += amount;
+          text = `+${amount} ${type === 'jump' ? '⌁' : type === 'repeat' ? '↻' : directions[type].symbol}`;
+          sound('collect');
+        }
+        spawnParticle(text);
+        renderGrid();
+        renderInventory();
+      }
+
+      function spawnParticle(text) {
+        const rect = el.grid.getBoundingClientRect();
+        const particle = document.createElement('span');
+        particle.className = 'particle';
+        particle.textContent = text;
+        particle.style.left = `${rect.left - el.particles.getBoundingClientRect().left + (state.player.x + .5) * rect.width / COLS}px`;
+        particle.style.top = `${rect.top - el.particles.getBoundingClientRect().top + (state.player.y - state.viewportTop + .4) * rect.height / VISIBLE_ROWS}px`;
+        particle.style.color = text.includes('★') ? '#ffd66c' : text.includes('◆') ? '#a9ecff' : '#9af5e9';
+        el.particles.appendChild(particle);
+        setTimeout(() => particle.remove(), 900);
+      }
+
+      function showToast(message) {
+        clearTimeout(toastTimer);
+        el.toast.textContent = message;
+        el.toast.classList.add('show');
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1900);
+      }
+
+      function sound(type) {
+        if (!state.sound) return;
+        try {
+          audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          const tones = { add: 310, move: 170, jump: 370, hit: 92, collect: 620, star: 820 };
+          oscillator.frequency.value = tones[type] || 220;
+          oscillator.type = type === 'hit' ? 'square' : 'sine';
+          gain.gain.setValueAtTime(.045, audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + .09);
+          oscillator.connect(gain).connect(audioContext.destination);
+          oscillator.start();
+          oscillator.stop(audioContext.currentTime + .1);
+        } catch (_) {}
+      }
+
+      function scrollRouteEnd() {
+        requestAnimationFrame(() => {
+          el.routeScroller.scrollTo({ left: el.routeScroller.scrollWidth, top: el.routeScroller.scrollHeight, behavior: 'smooth' });
+        });
+      }
+
+      function openPopover(popover, anchor) {
+        closePopovers();
+        popover.hidden = false;
+        const rect = anchor.getBoundingClientRect();
+        const width = popover.offsetWidth;
+        let left = rect.right + 8;
+        if (left + width > innerWidth - 8) left = rect.left - width - 8;
+        let top = Math.min(rect.top, innerHeight - popover.offsetHeight - 8);
+        top = Math.max(8, top);
+        popover.style.left = `${Math.max(8, left)}px`;
+        popover.style.top = `${top}px`;
+      }
+
+      function closePopovers() {
+        el.jumpPopover.hidden = true;
+        el.repeatPopover.hidden = true;
+      }
+
+      function selectCharacter(character) {
+        state.character = character;
+        document.querySelectorAll('.character-card').forEach(card => card.classList.toggle('selected', card.dataset.character === character));
+      }
+
+      function resetGame() {
+        state.seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
+        state.world = [];
+        state.player = { x: 3, y: 0 };
+        state.viewportTop = 0;
+        state.inventory = { up: 8, down: 14, left: 10, right: 10, repeat: 3, jump: state.character === 'yoyo' ? 8 : 4 };
+        state.route = [];
+        state.selected = -1;
+        state.ore = 0;
+        state.stars = 0;
+        state.maxDepth = 0;
+        state.sessionStartBest = state.bestDepth;
+        state.collected = 0;
+        state.running = false;
+        state.paused = false;
+        state.stopRequested = false;
+        state.shopPending = false;
+        state.runId++;
+        ensureRows(30);
+        renderGrid();
+        renderHud();
+        updateRunUi();
+      }
+
+      function endGame() {
+        state.running = false;
+        state.runId++;
+        el.confirmModal.hidden = true;
+        document.querySelector('#resultDepth').textContent = `${state.maxDepth * 10}m`;
+        document.querySelector('#resultOre').textContent = state.ore;
+        document.querySelector('#resultStars').textContent = state.stars;
+        document.querySelector('#resultMessage').textContent = state.maxDepth > state.sessionStartBest ? '新的最深纪录已保存。' : '航线已记录。';
+        el.resultModal.hidden = false;
+      }
+
+      function buy(type) {
+        if (state.ore < prices[type]) return;
+        state.ore -= prices[type];
+        if (type === 'jump') state.inventory.jump += 3;
+        if (type === 'repeat') state.inventory.repeat += 2;
+        if (type === 'moves') ['up', 'down', 'left', 'right'].forEach(key => state.inventory[key] += 3);
+        renderHud();
+        renderInventory();
+        showToast('补给已入仓');
+        sound('collect');
+      }
+
+      document.querySelectorAll('.command-btn').forEach(button => {
+        button.addEventListener('click', () => {
+          const type = button.dataset.command;
+          if (directions[type]) addMove(type);
+          else if (type === 'jump') openPopover(el.jumpPopover, button);
+          else {
+            const primitiveCount = state.route.filter(token => token.type !== 'repeat').length;
+            if (!primitiveCount) { showToast('先添加要循环的移动指令'); return; }
+            state.repeatDraft.span = Math.min(4, primitiveCount);
+            state.repeatDraft.times = 2;
+            el.repeatSpan.textContent = state.repeatDraft.span;
+            el.repeatTimes.textContent = state.repeatDraft.times;
+            openPopover(el.repeatPopover, button);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-jump]').forEach(button => button.addEventListener('click', () => addJump(button.dataset.jump)));
+      document.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => {
+        const key = button.dataset.step;
+        const max = key === 'span' ? Math.max(1, state.route.filter(token => token.type !== 'repeat').length) : 5;
+        const min = key === 'span' ? 1 : 2;
+        state.repeatDraft[key] = Math.max(min, Math.min(max, state.repeatDraft[key] + Number(button.dataset.delta)));
+        el.repeatSpan.textContent = state.repeatDraft.span;
+        el.repeatTimes.textContent = state.repeatDraft.times;
+      }));
+      document.querySelector('#confirmRepeat').addEventListener('click', addRepeat);
+
+      el.play.addEventListener('click', () => {
+        if (!state.running) executeRoute();
+        else {
+          state.paused = !state.paused;
+          updateRunUi();
+        }
+      });
+      el.stop.addEventListener('click', () => {
+        if (!state.running) return;
+        state.stopRequested = true;
+        state.paused = false;
+        state.running = false;
+        state.runId++;
+        state.route = [];
+        updateRunUi();
+        showToast('路线已终止');
+      });
+      el.clear.addEventListener('click', () => clearRoute(true));
+      el.remove.addEventListener('click', removeSelected);
+      el.earlier.addEventListener('click', () => moveSelected(-1));
+      el.later.addEventListener('click', () => moveSelected(1));
+      el.speed.addEventListener('click', () => {
+        state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1;
+        el.speed.textContent = `${state.speed}×`;
+      });
+
+      document.querySelectorAll('.character-card').forEach(card => card.addEventListener('click', () => selectCharacter(card.dataset.character)));
+      document.querySelector('#startGame').addEventListener('click', () => {
+        el.characterModal.hidden = true;
+        resetGame();
+        sound('collect');
+      });
+      el.newGame.addEventListener('click', () => {
+        if (!el.characterModal.hidden) return;
+        state.pausedForConfirm = state.running && !state.paused;
+        if (state.pausedForConfirm) {
+          state.paused = true;
+          updateRunUi();
+        }
+        el.confirmModal.hidden = false;
+      });
+      document.querySelector('#cancelNewGame').addEventListener('click', () => {
+        el.confirmModal.hidden = true;
+        if (state.pausedForConfirm && state.running) {
+          state.paused = false;
+          updateRunUi();
+        }
+        state.pausedForConfirm = false;
+      });
+      document.querySelector('#confirmNewGame').addEventListener('click', endGame);
+      document.querySelector('#playAgain').addEventListener('click', () => {
+        el.resultModal.hidden = true;
+        el.characterModal.hidden = false;
+      });
+
+      document.querySelectorAll('[data-buy]').forEach(button => button.addEventListener('click', () => buy(button.dataset.buy)));
+      document.querySelector('#leaveShop').addEventListener('click', () => {
+        el.shopModal.hidden = true;
+        if (state.running) {
+          state.paused = false;
+          updateRunUi();
+        }
+      });
+
+      el.sound.addEventListener('click', () => {
+        state.sound = !state.sound;
+        el.sound.style.opacity = state.sound ? '1' : '.45';
+        showToast(state.sound ? '声音已开启' : '声音已关闭');
+      });
+
+      document.addEventListener('pointerdown', event => {
+        if (!el.jumpPopover.hidden && !el.jumpPopover.contains(event.target) && !event.target.closest('[data-command="jump"]')) el.jumpPopover.hidden = true;
+        if (!el.repeatPopover.hidden && !el.repeatPopover.contains(event.target) && !event.target.closest('[data-command="repeat"]')) el.repeatPopover.hidden = true;
+      });
+
+      window.addEventListener('keydown', event => {
+        if (!el.characterModal.hidden || !el.shopModal.hidden || !el.confirmModal.hidden || !el.resultModal.hidden) return;
+        const keyMap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+        if (keyMap[event.key] && !state.running) {
+          event.preventDefault();
+          addMove(keyMap[event.key]);
+        } else if (event.code === 'Space') {
+          event.preventDefault();
+          el.play.click();
+        } else if ((event.key === 'Backspace' || event.key === 'Delete') && state.selected >= 0) {
+          event.preventDefault();
+          removeSelected();
+        }
+      });
+
+      window.addEventListener('resize', closePopovers);
+      resetGame();
+    })();
+  </script>
+</body>
+</html>
